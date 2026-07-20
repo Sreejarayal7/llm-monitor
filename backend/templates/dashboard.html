@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LLM Monitor — Cost &amp; Hallucination Console</title>
+    <script src="/static/chart.umd.min.js"></script>
+    <style>
+      :root {
+        --bg: #0b0e11;
+        --panel: #12161b;
+        --panel-border: #22282f;
+        --text: #d8dee5;
+        --text-dim: #7a8590;
+        --accent-amber: #ffb454;
+        --accent-cyan: #4fd1c5;
+        --accent-red: #ff5d5d;
+        --accent-green: #6fd67f;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        padding: 28px 36px 60px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--panel-border);
+        padding-bottom: 18px;
+        margin-bottom: 28px;
+      }
+      header h1 {
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        margin: 0;
+        color: #fff;
+      }
+      header h1 span {
+        color: var(--accent-amber);
+      }
+      header .sub {
+        color: var(--text-dim);
+        font-size: 12.5px;
+        font-family: var(--mono);
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+        margin-bottom: 26px;
+      }
+      .stat-card {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 6px;
+        padding: 16px 18px;
+      }
+      .stat-card .label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-dim);
+        margin-bottom: 8px;
+      }
+      .stat-card .value {
+        font-family: var(--mono);
+        font-size: 24px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .stat-card.flagged .value {
+        color: var(--accent-red);
+      }
+      .stat-card.cost .value {
+        color: var(--accent-amber);
+      }
+      .stat-card.latency .value {
+        color: var(--accent-cyan);
+      }
+
+      .chart-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 26px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 6px;
+        padding: 16px 18px;
+      }
+      .panel h3 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-dim);
+        margin: 0 0 12px;
+        font-weight: 600;
+      }
+
+      .console {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+      .console input {
+        flex: 1;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        color: var(--text);
+        padding: 11px 14px;
+        border-radius: 6px;
+        font-size: 13.5px;
+        font-family: var(--mono);
+      }
+      .console input:focus {
+        outline: 1px solid var(--accent-cyan);
+      }
+      .console button {
+        background: var(--accent-amber);
+        color: #1a1305;
+        border: none;
+        padding: 0 20px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .console button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .console button:hover:not(:disabled) {
+        filter: brightness(1.08);
+      }
+
+      .suggestions {
+        display: flex;
+        gap: 8px;
+        margin: -12px 0 22px;
+        flex-wrap: wrap;
+      }
+      .suggestions button {
+        background: transparent;
+        border: 1px solid var(--panel-border);
+        color: var(--text-dim);
+        font-size: 11.5px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-family: var(--mono);
+      }
+      .suggestions button:hover {
+        border-color: var(--accent-cyan);
+        color: var(--accent-cyan);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+      th {
+        text-align: left;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        font-size: 10.5px;
+        letter-spacing: 0.05em;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      td {
+        padding: 10px;
+        border-bottom: 1px solid #1a1f25;
+        vertical-align: top;
+        font-family: var(--mono);
+      }
+      tr:hover td {
+        background: #151a20;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 10.5px;
+        font-weight: 600;
+      }
+      .badge.ok {
+        background: rgba(111, 214, 127, 0.15);
+        color: var(--accent-green);
+      }
+      .badge.risk {
+        background: rgba(255, 93, 93, 0.15);
+        color: var(--accent-red);
+      }
+      .query-cell {
+        max-width: 220px;
+        white-space: normal;
+      }
+      .claims {
+        color: var(--accent-red);
+        font-size: 11px;
+        margin-top: 4px;
+      }
+
+      #answerBox {
+        display: none;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 6px;
+        padding: 16px 18px;
+        margin-bottom: 22px;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      #answerBox .meta {
+        display: flex;
+        gap: 18px;
+        margin-top: 12px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--text-dim);
+        flex-wrap: wrap;
+      }
+      #answerBox .meta b {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>LLM<span>Monitor</span> — Cost &amp; Hallucination Console</h1>
+      <div class="sub" id="lastUpdated">loading…</div>
+    </header>
+
+    <div class="console">
+      <input
+        id="queryInput"
+        type="text"
+        placeholder="Ask the demo flight assistant… e.g. 'What time does OI425 depart?'"
+      />
+      <button id="askBtn" onclick="askQuery()">Run Query</button>
+    </div>
+    <div class="suggestions">
+      <button
+        onclick="
+          fillQuery(
+            'What time does OI425 depart and what is your refund policy?',
+          )
+        "
+      >
+        live flight + policy
+      </button>
+      <button onclick="fillQuery('What is the baggage allowance?')">
+        policy lookup
+      </button>
+    </div>
+
+    <div id="answerBox"></div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">Total Calls</div>
+        <div class="value" id="statCalls">–</div>
+      </div>
+      <div class="stat-card cost">
+        <div class="label">Total Cost</div>
+        <div class="value" id="statCost">–</div>
+      </div>
+      <div class="stat-card latency">
+        <div class="label">Avg Latency</div>
+        <div class="value" id="statLatency">–</div>
+      </div>
+      <div class="stat-card latency">
+        <div class="label">P95 Latency</div>
+        <div class="value" id="statP95">–</div>
+      </div>
+      <div class="stat-card flagged">
+        <div class="label">Hallucination Rate</div>
+        <div class="value" id="statHalluc">–</div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="panel">
+        <h3>Cost per Query (recent)</h3>
+        <canvas id="costChart" height="140"></canvas>
+      </div>
+      <div class="panel">
+        <h3>Latency &amp; Hallucination Risk (recent)</h3>
+        <canvas id="latencyChart" height="140"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Call Log</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Query</th>
+            <th>Cost</th>
+            <th>Latency</th>
+            <th>Risk</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+
+    <script>
+      let costChart, latencyChart;
+
+      function fillQuery(q) {
+        document.getElementById("queryInput").value = q;
+      }
+
+      async function askQuery() {
+        const input = document.getElementById("queryInput");
+        const btn = document.getElementById("askBtn");
+        const q = input.value.trim();
+        if (!q) return;
+        btn.disabled = true;
+        btn.textContent = "Running…";
+        try {
+          const res = await fetch("/api/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: q }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Request failed");
+          renderAnswer(q, data);
+          await refreshAll();
+        } catch (e) {
+          renderAnswer(q, { error: e.message });
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Run Query";
+        }
+      }
+
+      function renderAnswer(query, data) {
+        const box = document.getElementById("answerBox");
+        box.style.display = "block";
+        if (data.error) {
+          box.innerHTML = `<b>Error:</b> ${data.error}`;
+          return;
+        }
+        const flagBadge = data.hallucination_flag
+          ? `<span class="badge risk">⚠ HALLUCINATION RISK ${(data.hallucination_risk_score * 100).toFixed(0)}%</span>`
+          : `<span class="badge ok">✓ GROUNDED</span>`;
+        const claims = data.unsupported_claims.length
+          ? `<div class="claims">Unsupported claims: ${data.unsupported_claims.map((c) => c.value).join(", ")}</div>`
+          : "";
+        box.innerHTML = `
+    <div><b>Q:</b> ${query}</div>
+    <div style="margin-top:8px">${data.response_text}</div>
+    ${claims}
+    <div class="meta">
+      <span>Cost: <b>$${data.cost_usd.toFixed(6)}</b></span>
+      <span>Tokens: <b>${data.input_tokens} in / ${data.output_tokens} out</b></span>
+      <span>Retrieval: <b>${data.retrieval_latency_ms}ms</b></span>
+      <span>Generation: <b>${data.generation_latency_ms}ms</b></span>
+      <span>Total: <b>${data.total_latency_ms}ms</b></span>
+      <span>${flagBadge}</span>
+    </div>
+  `;
+      }
+
+      async function refreshAll() {
+        const [statsRes, logsRes] = await Promise.all([
+          fetch("/api/stats"),
+          fetch("/api/logs?limit=25"),
+        ]);
+        const stats = await statsRes.json();
+        const logs = await logsRes.json();
+
+        document.getElementById("statCalls").textContent = stats.total_calls;
+        document.getElementById("statCost").textContent =
+          "$" + stats.total_cost_usd.toFixed(4);
+        document.getElementById("statLatency").textContent =
+          stats.avg_latency_ms.toFixed(0) + "ms";
+        document.getElementById("statP95").textContent =
+          stats.p95_latency_ms.toFixed(0) + "ms";
+        document.getElementById("statHalluc").textContent =
+          (stats.hallucination_rate * 100).toFixed(0) + "%";
+        document.getElementById("lastUpdated").textContent =
+          "updated " + new Date().toLocaleTimeString();
+
+        const labels = stats.timeseries.map((t) =>
+          new Date(t.timestamp).toLocaleTimeString(),
+        );
+        const costs = stats.timeseries.map((t) => t.cost_usd);
+        const latencies = stats.timeseries.map((t) => t.total_latency_ms);
+        const risks = stats.timeseries.map(
+          (t) => t.hallucination_risk_score * 100,
+        );
+
+        if (!costChart) {
+          costChart = new Chart(document.getElementById("costChart"), {
+            type: "bar",
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: "Cost (USD)",
+                  data: costs,
+                  backgroundColor: "#ffb454",
+                },
+              ],
+            },
+            options: baseChartOptions(),
+          });
+          latencyChart = new Chart(document.getElementById("latencyChart"), {
+            type: "line",
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: "Latency (ms)",
+                  data: latencies,
+                  borderColor: "#4fd1c5",
+                  yAxisID: "y",
+                  tension: 0.3,
+                },
+                {
+                  label: "Risk (%)",
+                  data: risks,
+                  borderColor: "#ff5d5d",
+                  yAxisID: "y1",
+                  tension: 0.3,
+                },
+              ],
+            },
+            options: dualAxisOptions(),
+          });
+        } else {
+          costChart.data.labels = labels;
+          costChart.data.datasets[0].data = costs;
+          costChart.update();
+          latencyChart.data.labels = labels;
+          latencyChart.data.datasets[0].data = latencies;
+          latencyChart.data.datasets[1].data = risks;
+          latencyChart.update();
+        }
+
+        const tbody = document.getElementById("logTableBody");
+        tbody.innerHTML = logs
+          .map(
+            (l) => `
+    <tr>
+      <td>${new Date(l.timestamp).toLocaleTimeString()}</td>
+      <td class="query-cell">${l.query}</td>
+      <td>$${l.cost_usd.toFixed(6)}</td>
+      <td>${l.total_latency_ms.toFixed(0)}ms</td>
+      <td>${(l.hallucination_risk_score * 100).toFixed(0)}%</td>
+      <td>${l.hallucination_flag ? '<span class="badge risk">FLAGGED</span>' : '<span class="badge ok">OK</span>'}</td>
+    </tr>
+  `,
+          )
+          .join("");
+      }
+
+      function baseChartOptions() {
+        return {
+          responsive: true,
+          plugins: { legend: { labels: { color: "#7a8590" } } },
+          scales: {
+            x: {
+              ticks: { color: "#7a8590", maxRotation: 0 },
+              grid: { color: "#1a1f25" },
+            },
+            y: { ticks: { color: "#7a8590" }, grid: { color: "#1a1f25" } },
+          },
+        };
+      }
+      function dualAxisOptions() {
+        return {
+          responsive: true,
+          plugins: { legend: { labels: { color: "#7a8590" } } },
+          scales: {
+            x: {
+              ticks: { color: "#7a8590", maxRotation: 0 },
+              grid: { color: "#1a1f25" },
+            },
+            y: {
+              position: "left",
+              ticks: { color: "#4fd1c5" },
+              grid: { color: "#1a1f25" },
+            },
+            y1: {
+              position: "right",
+              ticks: { color: "#ff5d5d" },
+              grid: { display: false },
+              min: 0,
+              max: 100,
+            },
+          },
+        };
+      }
+
+      document.getElementById("queryInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") askQuery();
+      });
+
+      refreshAll();
+      setInterval(refreshAll, 8000);
+    </script>
+  </body>
+</html>
