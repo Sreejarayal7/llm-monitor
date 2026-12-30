@@ -1,3 +1,9 @@
+## Dashboard Preview
+
+![LLM Monitor Dashboard](docs/dashboard1.png)
+
+LLM Monitor tracks API usage, estimated cost, latency, and grounding risk
+through a real-time monitoring dashboard.
 # LLM Monitor
 
 A monitoring dashboard for LLM-powered RAG applications that tracks API costs, response latency, token usage, and potentially unsupported claims.
