@@ -1,42 +1,43 @@
 # LLM Monitor
 
-### Monitoring, Evaluation, and Reliability for Large Language Model Applications
+A monitoring dashboard for Retrieval-Augmented Generation (RAG) applications that tracks LLM usage, API costs, response latency, and potential hallucination risks.
 
-A Python-based project for tracking LLM response quality, latency, provider failures, and potential hallucinations across multiple providers.
-
-**Built with Python, FastAPI, MongoDB, and LLM APIs.**
-
----
+Built with Python and FastAPI, the project records model interactions and presents monitoring data through a dashboard.
 
 ## Overview
 
-LLM Monitor is designed to help developers observe and evaluate LLM behavior without disrupting application workflows. It provides a common interface for interacting with different providers and supports fallback handling when a provider fails.
+LLM Monitor was developed to explore the reliability and operational costs of LLM-powered applications.
+
+It combines a RAG question-answering workflow with a monitoring backend that collects information about model calls, response timing, token usage, and potential unsupported claims.
+
+The goal is to make LLM application behavior easier to inspect and evaluate during development.
 
 ## Features
 
-- Multi-provider support for OpenAI, Gemini, and Groq
-- Unified response interface
-- Provider fallback mechanism
-- Response quality and latency monitoring
-- Hallucination indicators and evaluation support
-- Backend API built with FastAPI
-- Database integration for monitoring records
+- LLM request logging and monitoring
+- API cost tracking in USD
+- Input and output token usage tracking
+- Retrieval, generation, and total latency measurement
+- Average, P50, and P95 latency statistics
+- Hallucination risk scoring and flagging
+- Unsupported claim tracking
+- Retrieved context logging
+- RAG-based question-answering endpoint
+- Monitoring dashboard with aggregated statistics
+- Backend health endpoint
 
 ## Tech Stack
 
-- **Language:** Python
-- **Backend:** FastAPI
-- **LLM Providers:** OpenAI, Gemini, Groq
-- **Database:** MongoDB
-- **AI / NLP Tools:** ChromaDB, Sentence Transformers, PyTorch
-
-## How It Works
-
-1. An application sends a request through the unified response interface.
-2. The system calls the configured LLM provider.
-3. If the primary provider fails, the system can attempt another provider.
-4. Response information such as quality indicators, latency, and provider status can be monitored.
-5. The collected information can help developers evaluate system behavior and identify reliability issues.
+| Component | Technology |
+|---|---|
+| Language | Python |
+| Backend | FastAPI |
+| Database | SQLAlchemy |
+| Data Storage | SQLite or configured database |
+| Frontend | HTML, CSS, JavaScript, Jinja2 |
+| LLM Integration | LLM APIs |
+| Retrieval | RAG |
+| Deployment | Docker |
 
 ## Project Structure
 
@@ -44,81 +45,115 @@ LLM Monitor is designed to help developers observe and evaluate LLM behavior wit
 llm-monitor/
 ├── backend/
 │   ├── app/
+│   │   ├── __init__.py
 │   │   ├── main.py
 │   │   ├── monitor.py
 │   │   ├── hallucination.py
-│   │   ├── db.py
-│   │   └── __init__.py
+│   │   └── db.py
 │   ├── demo_rag/
+│   │   └── rag_app.py
 │   ├── static/
 │   ├── templates/
+│   │   └── dashboard.html
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── requirements.txt
 └── README.md
 ```
 
-### Core Modules
-
-- **main.py:** Main application entry point.
-- **monitor.py:** LLM monitoring functionality.
-- **hallucination.py:** Logic for identifying potential hallucinations.
-- **db.py:** Database operations and storage.
-- **demo_rag/:** Demo application demonstrating RAG-related functionality.
-- **static/ and templates/:** Frontend assets and templates.
-- **Dockerfile:** Container configuration for deployment.
-
-
 ## API Endpoints
-
-The backend is built using FastAPI and exposes the following endpoints:
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/` | Serves the monitoring dashboard |
 | POST | `/api/ask` | Sends a query to the RAG application |
-| GET | `/api/logs` | Returns recorded LLM calls and monitoring details |
-| GET | `/api/stats` | Provides aggregated cost, latency, and hallucination statistics |
-| GET | `/health` | Returns the application health status |
+| GET | `/api/logs` | Retrieves recorded LLM calls |
+| GET | `/api/stats` | Returns aggregated monitoring statistics |
+| GET | `/health` | Checks application health |
 
-### Monitoring Metrics
+## Monitoring Metrics
 
-The statistics endpoint provides:
+The statistics API provides:
 
-- Total LLM calls
-- Total API cost in USD
-- Average response latency
+- Total number of LLM calls
+- Total recorded API cost
+- Average latency
 - P50 and P95 latency
-- Hallucination-flagged call count
+- Number of hallucination-flagged responses
 - Hallucination flag rate
 - Recent cost and latency trends
 
-### Logging Details
+Each recorded interaction can include query details, model information, generated output, token counts, cost, latency, hallucination risk score, unsupported claims, and retrieved context.
 
-Recorded call information includes:
+## How It Works
 
-- User query and model
-- Generated response
-- Input and output token counts
-- Estimated API cost
-- Retrieval, generation, and total latency
-- Hallucination risk score and flag
-- Unsupported claims
-- Retrieved context
+1. A user submits a question through the application.
+2. The backend forwards the query to the RAG application.
+3. The RAG workflow retrieves relevant context and generates a response.
+4. Monitoring information is recorded for the LLM interaction.
+5. The backend exposes logs and aggregated statistics through API endpoints.
+6. The dashboard presents monitoring information for inspection.
 
+## Running the Project
 
+### Prerequisites
 
-## Purpose
+- Python 3.10+
+- pip
+- Required API credentials for the configured LLM provider
 
-The project explores practical approaches to monitoring LLM applications, handling provider failures, and identifying potential response reliability issues.
+### Installation
 
-## Future Improvements
+Clone the repository:
 
-- More comprehensive automated evaluation
-- Improved hallucination detection
-- Monitoring dashboard
-- Detailed provider performance comparisons
-- Expanded logging and analytics
+```bash
+git clone https://github.com/Sreejarayal7/llm-monitor.git
+cd llm-monitor
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Configure the required environment variables in a `.env` file based on the variables used by the application.
+
+### Start the Backend
+
+From the project directory, run the command appropriate for your package structure:
+
+```bash
+uvicorn backend.app.main:app --reload
+```
+
+If running from inside the backend directory:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Open the dashboard at:
+
+```text
+http://127.0.0.1:8000/
+```
+
+FastAPI documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+## Project Goals
+
+This project explores practical monitoring approaches for LLM applications, with emphasis on cost awareness, performance measurement, and identifying potential hallucination risks.
+
+## Limitations
+
+- Hallucination scores are indicators and should not be treated as proof that a response is correct or incorrect.
+- Monitoring results depend on the quality of the underlying detection and evaluation logic.
+- API costs depend on the provider, model, and usage configuration.
 
 ## Author
 
