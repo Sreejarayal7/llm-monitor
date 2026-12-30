@@ -1,0 +1,60 @@
+# LLM Monitor
+
+A Python-based monitoring and evaluation system for Large Language Model applications. It tracks response quality, latency, provider failures, and potential hallucinations while supporting multiple LLM providers through a unified interface.
+
+## Overview
+
+LLM Monitor is designed to help developers observe and evaluate LLM behavior without disrupting application workflows. It provides a common interface for interacting with different providers and supports fallback handling when a provider fails.
+
+## Features
+
+- Multi-provider support for OpenAI, Gemini, and Groq
+- Unified response interface
+- Provider fallback mechanism
+- Response quality and latency monitoring
+- Hallucination indicators and evaluation support
+- Backend API built with FastAPI
+- Database integration for monitoring records
+
+## Tech Stack
+
+- **Language:** Python
+- **Backend:** FastAPI
+- **LLM Providers:** OpenAI, Gemini, Groq
+- **Database:** MongoDB
+- **AI / NLP Tools:** ChromaDB, Sentence Transformers, PyTorch
+
+## How It Works
+
+1. An application sends a request through the unified response interface.
+2. The system calls the configured LLM provider.
+3. If the primary provider fails, the system can attempt another provider.
+4. Response information such as quality indicators, latency, and provider status can be monitored.
+5. The collected information can help developers evaluate system behavior and identify reliability issues.
+
+## Project Structure
+
+```text
+llm-monitor/
+├── backend/
+├── requirements.txt
+└── README.md
+```
+
+## Purpose
+
+The project explores practical approaches to monitoring LLM applications, handling provider failures, and identifying potential response reliability issues.
+
+## Future Improvements
+
+- More comprehensive automated evaluation
+- Improved hallucination detection
+- Monitoring dashboard
+- Detailed provider performance comparisons
+- Expanded logging and analytics
+
+## Author
+
+Sreeja Rayal
+
+[GitHub Profile](https://github.com/Sreejarayal7)
