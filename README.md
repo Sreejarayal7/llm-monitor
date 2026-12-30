@@ -1,6 +1,12 @@
 # LLM Monitor
 
-A Python-based monitoring and evaluation system for Large Language Model applications. It tracks response quality, latency, provider failures, and potential hallucinations while supporting multiple LLM providers through a unified interface.
+### Monitoring, Evaluation, and Reliability for Large Language Model Applications
+
+A Python-based project for tracking LLM response quality, latency, provider failures, and potential hallucinations across multiple providers.
+
+**Built with Python, FastAPI, MongoDB, and LLM APIs.**
+
+---
 
 ## Overview
 
