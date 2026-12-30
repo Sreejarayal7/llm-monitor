@@ -1,6 +1,6 @@
 ## Dashboard Preview
 
-![LLM Monitor Dashboard](docs/dashboard1.png)
+![LLM Monitor Dashboard](llm-monitor-main/docs/dashboard1.png)
 
 LLM Monitor tracks API usage, estimated cost, latency, and grounding risk
 through a real-time monitoring dashboard.
