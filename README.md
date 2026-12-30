@@ -43,9 +43,32 @@ LLM Monitor is designed to help developers observe and evaluate LLM behavior wit
 ```text
 llm-monitor/
 ├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── monitor.py
+│   │   ├── hallucination.py
+│   │   ├── db.py
+│   │   └── __init__.py
+│   ├── demo_rag/
+│   ├── static/
+│   ├── templates/
+│   ├── Dockerfile
+│   └── requirements.txt
 ├── requirements.txt
 └── README.md
 ```
+
+### Core Modules
+
+- **main.py:** Main application entry point.
+- **monitor.py:** LLM monitoring functionality.
+- **hallucination.py:** Logic for identifying potential hallucinations.
+- **db.py:** Database operations and storage.
+- **demo_rag/:** Demo application demonstrating RAG-related functionality.
+- **static/ and templates/:** Frontend assets and templates.
+- **Dockerfile:** Container configuration for deployment.
+
+
 
 ## Purpose
 
