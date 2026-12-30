@@ -69,6 +69,44 @@ llm-monitor/
 - **Dockerfile:** Container configuration for deployment.
 
 
+## API Endpoints
+
+The backend is built using FastAPI and exposes the following endpoints:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Serves the monitoring dashboard |
+| POST | `/api/ask` | Sends a query to the RAG application |
+| GET | `/api/logs` | Returns recorded LLM calls and monitoring details |
+| GET | `/api/stats` | Provides aggregated cost, latency, and hallucination statistics |
+| GET | `/health` | Returns the application health status |
+
+### Monitoring Metrics
+
+The statistics endpoint provides:
+
+- Total LLM calls
+- Total API cost in USD
+- Average response latency
+- P50 and P95 latency
+- Hallucination-flagged call count
+- Hallucination flag rate
+- Recent cost and latency trends
+
+### Logging Details
+
+Recorded call information includes:
+
+- User query and model
+- Generated response
+- Input and output token counts
+- Estimated API cost
+- Retrieval, generation, and total latency
+- Hallucination risk score and flag
+- Unsupported claims
+- Retrieved context
+
+
 
 ## Purpose
 
